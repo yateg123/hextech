@@ -1,5 +1,6 @@
 {
   "screen.hextech.selection": "Choose a Hex",
+  "screen.hextech.selection.hint": "Click a card to choose · closing cancels",
   "message.hextech.available": "Hex available, press %s",
   "message.hextech.not_enough_essence": "Not enough essence to revive in place",
   "key.hextech.open": "Open Hex Selection",

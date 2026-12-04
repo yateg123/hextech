@@ -30,6 +30,32 @@ public enum HexTier {
         return essence;
     }
 
+    /** 主色（标题、边框）。 */
+    public int color() {
+        return switch (this) {
+            case SILVER -> 0xFFB8C4D0;
+            case GOLD -> 0xFFE8B84B;
+            case PRISMA -> 0xFFC47EDB;
+        };
+    }
+
+    /** 卡片背景色（半透明）。 */
+    public int bgColor() {
+        return switch (this) {
+            case SILVER -> 0xE02A3038;
+            case GOLD -> 0xE03A2E10;
+            case PRISMA -> 0xE0301840;
+        };
+    }
+
+    public String displayName() {
+        return switch (this) {
+            case SILVER -> "白银";
+            case GOLD -> "黄金";
+            case PRISMA -> "棱彩";
+        };
+    }
+
     public static HexTier byId(String id) {
         if (id == null) {
             return SILVER;

@@ -3,6 +3,7 @@ package com.hextech.player;
 import com.hextech.config.HexConfig;
 import com.hextech.core.HexRegistry;
 import com.hextech.hex.Hex;
+import com.hextech.hex.HexChoice;
 import com.hextech.hex.HexEffectRegistry;
 import com.hextech.hex.HexInstance;
 import com.hextech.hex.HexRoller;
@@ -68,16 +69,16 @@ public final class HexSelectionManager {
         }
 
         List<ResourceLocation> ids = new ArrayList<>();
+        List<HexChoice> choices = new ArrayList<>();
         for (Hex hex : rolled) {
             ids.add(hex.id());
+            choices.add(new HexChoice(hex.id(), hex.name(), hex.description(), hex.tier()));
         }
         CANDIDATES.put(player.getUUID(), ids);
 
-        long now = player.level().getGameTime();
-        long deadline = now + HexConfig.SELECTION_TIMEOUT_SECONDS.get() * 20L;
         HexNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
-                new OpenSelectionPacket(ids, deadline)
+                new OpenSelectionPacket(choices)
         );
     }
 
