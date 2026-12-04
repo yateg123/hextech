@@ -27,3 +27,6 @@ runs/
 
 # Logs
 *.log
+
+# Eclipse output
+bin/

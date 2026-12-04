@@ -1,8 +1,0 @@
-{
-  "screen.hextech.selection": "选择海克斯",
-  "message.hextech.available": "海克斯可用，按 %s 打开",
-  "message.hextech.not_enough_essence": "精华不足，无法原地复活",
-  "key.hextech.open": "打开海克斯选择",
-  "key.categories.hextech": "HexTech",
-  "item.hextech.hex_scroll": "海克斯卷轴"
-}
