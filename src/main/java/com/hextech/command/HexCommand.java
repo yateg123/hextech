@@ -24,19 +24,28 @@ public final class HexCommand {
     }
 
     private static int trigger(CommandContext<CommandSourceStack> ctx) {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null) {
+            return 0;
+        }
         HexSelectionManager.tryTrigger(player);
         return 1;
     }
 
     private static int open(CommandContext<CommandSourceStack> ctx) {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null) {
+            return 0;
+        }
         HexSelectionManager.open(player);
         return 1;
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null) {
+            return 0;
+        }
         var data = HexSelectionManager.getData(player);
         player.sendSystemMessage(Component.literal("hexes=" + data.hexes() + " essence=" + data.essence()));
         return 1;
