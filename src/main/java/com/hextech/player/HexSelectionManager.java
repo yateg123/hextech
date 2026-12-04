@@ -38,10 +38,23 @@ public final class HexSelectionManager {
     public static void tryTrigger(ServerPlayer player) {
         PlayerHexData data = getData(player);
         if (data.pendingSelections() >= HexConfig.PENDING_LIMIT.get()) {
+            player.displayClientMessage(
+                    net.minecraft.network.chat.Component.literal("待选海克斯已满，按 H 选择"),
+                    true
+            );
             return;
         }
         data.addPendingSelection();
         HexReminder.notifyAvailable(player);
+        sync(player, data);
+    }
+
+    /** 强制清空“正在选择”状态和冷却，用于卡死兜底。 */
+    public static void reset(ServerPlayer player) {
+        PlayerHexData data = getData(player);
+        data.setInSelection(false);
+        data.setSelectionCooldownUntil(0);
+        player.setInvulnerable(false);
         sync(player, data);
     }
 
