@@ -2,8 +2,8 @@ package com.hextech.player;
 
 import com.hextech.config.HexConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
 
 /**
  * 死亡双复活。
@@ -35,7 +35,7 @@ public final class ReviveManager {
         data.addEssence(-cost);
         data.setDeathPos(null);
 
-        Level level = player.serverLevel();
+        ServerLevel level = player.serverLevel();
         player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
                 player.getYRot(), player.getXRot());
         player.setHealth(player.getMaxHealth() * 0.5f);

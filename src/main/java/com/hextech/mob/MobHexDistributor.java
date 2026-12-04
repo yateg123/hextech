@@ -2,7 +2,7 @@ package com.hextech.mob;
 
 import com.hextech.core.HexRegistry;
 import com.hextech.hex.Hex;
-import com.hextech.util.HexTags;
+import com.hextech.compat.HexTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 
