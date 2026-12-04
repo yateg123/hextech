@@ -1,0 +1,149 @@
+package com.hextech.player;
+
+import com.hextech.config.HexConfig;
+import com.hextech.core.HexRegistry;
+import com.hextech.hex.Hex;
+import com.hextech.hex.HexEffectRegistry;
+import com.hextech.hex.HexInstance;
+import com.hextech.hex.HexRoller;
+import com.hextech.network.HexNetwork;
+import com.hextech.network.packet.OpenSelectionPacket;
+import com.hextech.network.packet.SyncPlayerHexPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 触发、打开、选择、关闭。
+ *
+ * <p>一次打开可连续选完所有待选名额；关闭时按“会话”结算无敌。</p>
+ */
+public final class HexSelectionManager {
+
+    private static final Map<UUID, List<ResourceLocation>> CANDIDATES = new ConcurrentHashMap<>();
+
+    public static PlayerHexData getData(ServerPlayer player) {
+        return player.getCapability(HexCapability.PLAYER_HEX)
+                .orElseThrow(() -> new IllegalStateException("PlayerHexData capability missing"));
+    }
+
+    public static void tryTrigger(ServerPlayer player) {
+        PlayerHexData data = getData(player);
+        if (data.pendingSelections() >= HexConfig.PENDING_LIMIT.get()) {
+            return;
+        }
+        data.addPendingSelection();
+        HexReminder.notifyAvailable(player);
+        sync(player, data);
+    }
+
+    public static void open(ServerPlayer player) {
+        PlayerHexData data = getData(player);
+        if (data.pendingSelections() <= 0 || data.inSelection()) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        if (now < data.selectionCooldownUntil()) {
+            return;
+        }
+
+        data.setInSelection(true);
+        player.setInvulnerable(true);
+
+        sendRound(player, data);
+    }
+
+    private static void sendRound(ServerPlayer player, PlayerHexData data) {
+        List<Hex> rolled = HexRoller.roll(player, data, 3, player.getRandom());
+        if (rolled.isEmpty()) {
+            finish(player, data, false);
+            return;
+        }
+
+        List<ResourceLocation> ids = new ArrayList<>();
+        for (Hex hex : rolled) {
+            ids.add(hex.id());
+        }
+        CANDIDATES.put(player.getUUID(), ids);
+
+        long now = player.level().getGameTime();
+        long deadline = now + HexConfig.SELECTION_TIMEOUT_SECONDS.get() * 20L;
+        HexNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new OpenSelectionPacket(ids, deadline)
+        );
+    }
+
+    public static void select(ServerPlayer player, ResourceLocation hexId) {
+        PlayerHexData data = getData(player);
+        List<ResourceLocation> candidates = CANDIDATES.get(player.getUUID());
+        if (candidates == null || !candidates.contains(hexId) || !data.inSelection()) {
+            return;
+        }
+
+        Optional<Hex> hexOpt = HexRegistry.getPlayerHex(hexId);
+        if (hexOpt.isEmpty()) {
+            return;
+        }
+        Hex hex = hexOpt.get();
+        if (hex.maxStacks() > 0 && data.stacksOf(hexId) >= hex.maxStacks()) {
+            return;
+        }
+
+        data.put(hexId, data.stacksOf(hexId) + 1);
+        data.setPendingSelections(data.pendingSelections() - 1);
+
+        HexEffectRegistry.get(hex.effectId()).ifPresent(effect ->
+                effect.onApply(player, new HexInstance(hexId, data.stacksOf(hexId))));
+
+        if (data.pendingSelections() > 0) {
+            sendRound(player, data);
+        } else {
+            finish(player, data, true);
+        }
+        sync(player, data);
+    }
+
+    /** 取消当前会话（未选择任何一项）。 */
+    public static void cancel(ServerPlayer player) {
+        PlayerHexData data = getData(player);
+        if (!data.inSelection()) {
+            return;
+        }
+        finish(player, data, false);
+        sync(player, data);
+    }
+
+    private static void finish(ServerPlayer player, PlayerHexData data, boolean selected) {
+        CANDIDATES.remove(player.getUUID());
+        data.setInSelection(false);
+
+        long now = player.level().getGameTime();
+        if (selected) {
+            // 关闭后 2 秒无敌，只给一次
+            data.setInvulnerableUntil(now + HexConfig.INVULNERABLE_SECONDS.get() * 20L);
+            player.setInvulnerable(true);
+        } else {
+            player.setInvulnerable(false);
+            data.setInvulnerableUntil(0);
+            data.setSelectionCooldownUntil(now + HexConfig.CANCEL_COOLDOWN_SECONDS.get() * 20L);
+        }
+    }
+
+    public static void sync(ServerPlayer player, PlayerHexData data) {
+        HexNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new SyncPlayerHexPacket(data.save())
+        );
+    }
+
+    private HexSelectionManager() {
+    }
+}

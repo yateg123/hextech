@@ -1,0 +1,8 @@
+{
+  "screen.hextech.selection": "Choose a Hex",
+  "message.hextech.available": "Hex available, press %s",
+  "message.hextech.not_enough_essence": "Not enough essence to revive in place",
+  "key.hextech.open": "Open Hex Selection",
+  "key.categories.hextech": "HexTech",
+  "item.hextech.hex_scroll": "Hex Scroll"
+}
