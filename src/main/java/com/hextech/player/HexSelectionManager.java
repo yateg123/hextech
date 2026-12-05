@@ -72,7 +72,29 @@ public final class HexSelectionManager {
         data.setInSelection(true);
         player.setInvulnerable(true);
 
-        sendRound(player, data);
+        List<ResourceLocation> cached = CANDIDATES.get(player.getUUID());
+        if (cached != null && !cached.isEmpty()) {
+            sendCached(player, cached);
+        } else {
+            sendRound(player, data);
+        }
+    }
+
+    private static void sendCached(ServerPlayer player, List<ResourceLocation> ids) {
+        List<HexChoice> choices = new ArrayList<>();
+        for (ResourceLocation id : ids) {
+            HexRegistry.getPlayerHex(id).ifPresent(hex ->
+                    choices.add(new HexChoice(hex.id(), hex.name(), hex.description(), hex.tier())));
+        }
+        if (choices.isEmpty()) {
+            CANDIDATES.remove(player.getUUID());
+            sendRound(player, getData(player));
+            return;
+        }
+        HexNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new OpenSelectionPacket(choices)
+        );
     }
 
     private static void sendRound(ServerPlayer player, PlayerHexData data) {
@@ -149,7 +171,9 @@ public final class HexSelectionManager {
     }
 
     private static void finish(ServerPlayer player, PlayerHexData data, boolean selected) {
-        CANDIDATES.remove(player.getUUID());
+        if (selected) {
+            CANDIDATES.remove(player.getUUID());
+        }
         data.setInSelection(false);
 
         long now = player.level().getGameTime();

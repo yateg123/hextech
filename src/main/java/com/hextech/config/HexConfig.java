@@ -39,7 +39,7 @@ public final class HexConfig {
         SELECTION_TIMEOUT_SECONDS = b.comment("单轮三选一的超时秒数，超时自动选第一个")
                 .defineInRange("selectionTimeoutSeconds", 60, 5, 600);
         CANCEL_COOLDOWN_SECONDS = b.comment("一个都没选就取消后，多少秒内不能再次打开")
-                .defineInRange("cancelCooldownSeconds", 5, 0, 60);
+                .defineInRange("cancelCooldownSeconds", 1, 0, 60);
         INVULNERABLE_SECONDS = b.comment("会话中至少选了 1 个后，关闭时获得的无敌秒数（只给一次）")
                 .defineInRange("invulnerableSeconds", 2, 0, 10);
         b.pop();
