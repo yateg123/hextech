@@ -12,6 +12,8 @@ import java.util.UUID;
 
 /**
  * 通用属性型效果：给玩家挂一个固定 UUID 的属性修改器。
+ *
+ * <p>onTick 会检查 modifier 是否还在，不在了就补上，防止同步/重载导致丢失。</p>
  */
 public class AttributeHexEffect implements HexEffect {
 
@@ -30,6 +32,17 @@ public class AttributeHexEffect implements HexEffect {
     @Override
     public void onApply(ServerPlayer player, HexInstance instance) {
         apply(player, instance);
+    }
+
+    @Override
+    public void onTick(ServerPlayer player, HexInstance instance) {
+        var attr = player.getAttribute(attribute);
+        if (attr == null) {
+            return;
+        }
+        if (attr.getModifier(uuid(player, instance)) == null) {
+            apply(player, instance);
+        }
     }
 
     @Override

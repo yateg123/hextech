@@ -18,7 +18,8 @@ public final class HexCommand {
                 .then(Commands.literal("trigger").executes(HexCommand::trigger))
                 .then(Commands.literal("open").executes(HexCommand::open))
                 .then(Commands.literal("list").executes(HexCommand::list))
-                .then(Commands.literal("reset").executes(HexCommand::reset)));
+                .then(Commands.literal("reset").executes(HexCommand::reset))
+                .then(Commands.literal("clear").executes(HexCommand::clear)));
     }
 
     private static int trigger(CommandContext<CommandSourceStack> ctx) {
@@ -60,6 +61,16 @@ public final class HexCommand {
         }
         HexSelectionManager.reset(player);
         player.sendSystemMessage(Component.literal("HexTech 状态已重置"));
+        return 1;
+    }
+
+    private static int clear(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player == null) {
+            return 0;
+        }
+        HexSelectionManager.clear(player);
+        player.sendSystemMessage(Component.literal("已清空所有海克斯"));
         return 1;
     }
 

@@ -28,6 +28,22 @@ public class GlassCannonEffect implements HexEffect {
         remove(player, instance, Attributes.ATTACK_DAMAGE, "damage");
     }
 
+    @Override
+    public void onTick(ServerPlayer player, HexInstance instance) {
+        ensure(player, instance, Attributes.MAX_HEALTH, -4.0, "health");
+        ensure(player, instance, Attributes.ATTACK_DAMAGE, 8.0, "damage");
+    }
+
+    private void ensure(ServerPlayer player, HexInstance instance, Attribute attribute, double amount, String suffix) {
+        var attr = player.getAttribute(attribute);
+        if (attr == null) {
+            return;
+        }
+        if (attr.getModifier(uuid(player, instance, suffix)) == null) {
+            apply(player, instance, attribute, amount, suffix);
+        }
+    }
+
     private void apply(ServerPlayer player, HexInstance instance, Attribute attribute, double amount, String suffix) {
         var attr = player.getAttribute(attribute);
         if (attr == null) {

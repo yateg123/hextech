@@ -175,6 +175,24 @@ public final class HexSelectionManager {
         data.setSelectionCooldownUntil(0);
     }
 
+    /** 清空玩家的所有海克斯（测试用）。 */
+    public static void clear(ServerPlayer player) {
+        PlayerHexData data = getData(player);
+        for (var entry : new ArrayList<>(data.hexes().entrySet())) {
+            HexRegistry.getPlayerHex(entry.getKey()).ifPresent(hex ->
+                    HexEffectRegistry.get(hex.effectId()).ifPresent(effect ->
+                            effect.onRemove(player, new HexInstance(hex.id(), entry.getValue()))));
+        }
+        data.hexes().clear();
+        data.setEssence(0);
+        data.setPendingSelections(0);
+        data.setInSelection(false);
+        data.setInvulnerableUntil(0);
+        data.setSelectionCooldownUntil(0);
+        player.setInvulnerable(false);
+        sync(player, data);
+    }
+
     public static void sync(ServerPlayer player, PlayerHexData data) {
         HexNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
