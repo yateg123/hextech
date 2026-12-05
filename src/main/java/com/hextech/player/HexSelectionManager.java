@@ -190,7 +190,34 @@ public final class HexSelectionManager {
         data.setInvulnerableUntil(0);
         data.setSelectionCooldownUntil(0);
         player.setInvulnerable(false);
+        removeAllHextechModifiers(player);
         sync(player, data);
+    }
+
+    /**
+     * 兜底：移除玩家身上所有名字以 hextech: 开头的属性修改器。
+     */
+    private static void removeAllHextechModifiers(ServerPlayer player) {
+        var attributes = new net.minecraft.world.entity.ai.attributes.Attribute[]{
+                net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                net.minecraft.world.entity.ai.attributes.Attributes.ARMOR,
+                net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED,
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH
+        };
+        for (var attribute : attributes) {
+            var instance = player.getAttribute(attribute);
+            if (instance == null) {
+                continue;
+            }
+            for (var modifier : new ArrayList<>(instance.getModifiers())) {
+                if (modifier.getName().startsWith("hextech:")) {
+                    instance.removeModifier(modifier.getId());
+                }
+            }
+        }
+        player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
     }
 
     public static void sync(ServerPlayer player, PlayerHexData data) {
