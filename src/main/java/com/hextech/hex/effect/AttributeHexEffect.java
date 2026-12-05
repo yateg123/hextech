@@ -5,6 +5,7 @@ import com.hextech.hex.HexInstance;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -52,6 +53,10 @@ public class AttributeHexEffect implements HexEffect {
                 amount * instance.stacks(),
                 operation
         ));
+
+        if (attribute == Attributes.MAX_HEALTH) {
+            player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
+        }
     }
 
     private UUID uuid(ServerPlayer player, HexInstance instance) {

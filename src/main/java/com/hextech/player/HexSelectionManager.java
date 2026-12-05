@@ -8,6 +8,7 @@ import com.hextech.hex.HexEffectRegistry;
 import com.hextech.hex.HexInstance;
 import com.hextech.hex.HexRoller;
 import com.hextech.network.HexNetwork;
+import com.hextech.network.packet.HexToastPacket;
 import com.hextech.network.packet.OpenSelectionPacket;
 import com.hextech.network.packet.SyncPlayerHexPacket;
 import net.minecraft.resources.ResourceLocation;
@@ -117,12 +118,24 @@ public final class HexSelectionManager {
         HexEffectRegistry.get(hex.effectId()).ifPresent(effect ->
                 effect.onApply(player, new HexInstance(hexId, data.stacksOf(hexId))));
 
+        HexNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new HexToastPacket(
+                        hex.name().getString() + " · " + firstLine(hex.description().getString()),
+                        hex.tier().color())
+        );
+
         if (data.pendingSelections() > 0) {
             sendRound(player, data);
         } else {
             finish(player, data, true);
         }
         sync(player, data);
+    }
+
+    private static String firstLine(String text) {
+        int idx = text.indexOf('\n');
+        return idx < 0 ? text : text.substring(0, idx);
     }
 
     /** 取消当前会话（未选择任何一项）。 */

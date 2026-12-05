@@ -2,6 +2,7 @@ package com.hextech.network;
 
 import com.hextech.HexTech;
 import com.hextech.network.packet.CancelSelectionPacket;
+import com.hextech.network.packet.HexToastPacket;
 import com.hextech.network.packet.OpenRequestPacket;
 import com.hextech.network.packet.OpenSelectionPacket;
 import com.hextech.network.packet.SelectHexPacket;
@@ -45,6 +46,11 @@ public final class HexNetwork {
                 CancelSelectionPacket::encode,
                 CancelSelectionPacket::decode,
                 CancelSelectionPacket::handle);
+        CHANNEL.registerMessage(id++,
+                HexToastPacket.class,
+                HexToastPacket::encode,
+                HexToastPacket::decode,
+                HexToastPacket::handle);
         CHANNEL.registerMessage(id++,
                 SyncPlayerHexPacket.class,
                 SyncPlayerHexPacket::encode,
