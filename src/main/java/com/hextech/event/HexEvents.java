@@ -14,6 +14,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -74,6 +75,19 @@ public final class HexEvents {
                 }
                 effect.onTick(player, instance);
             });
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDrops(LivingDropsEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (!HexSelectionManager.getData(player).has(com.hextech.util.HexIds.id("greed"))) {
+            return;
+        }
+        for (var drop : event.getDrops()) {
+            drop.getItem().setCount(drop.getItem().getCount() * 2);
         }
     }
 

@@ -38,6 +38,8 @@ public final class HexBootstrap {
         HexEffectRegistry.register(HexIds.id("vampire"), new AttributeHexEffect(
                 "vampire", Attributes.MAX_HEALTH, 2.0, AttributeModifier.Operation.ADDITION));
         HexEffectRegistry.register(HexIds.id("diamond_blade"), new DiamondBladeEffect());
+        HexEffectRegistry.register(HexIds.id("two_jump"), new AttributeHexEffect(
+                "two_jump", Attributes.JUMP_STRENGTH, 0.2, AttributeModifier.Operation.ADDITION));
 
         // 银
         register("sharp", HexTier.SILVER, HexCategory.STAT, 10, 5, 100,
@@ -64,8 +66,8 @@ public final class HexBootstrap {
                 Activation.ALWAYS, null, "吸血",
                 "最大生命 +2，击杀回复\n\n「血液是最甜的酒。」");
         register("two_jump", HexTier.GOLD, HexCategory.SPECIAL, 20, 1, 60,
-                Activation.ALWAYS, null, "二段跳",
-                "空中可再跳一次（Phase 2 实现）\n\n「没人告诉你，空气也能踩。」");
+                Activation.ALWAYS, null, "弹跳",
+                "跳跃高度提升\n\n「没人告诉你，空气也能踩。」");
 
         // 棱彩
         register("berserk", HexTier.PRISMA, HexCategory.COMBAT, 35, 2, 40,
@@ -73,7 +75,7 @@ public final class HexBootstrap {
                 "攻击力 +6\n\n「理智，是弱者的借口。」");
         register("greed", HexTier.PRISMA, HexCategory.RULE, 35, 1, 30,
                 Activation.ALWAYS, null, "贪婪",
-                "掉落翻倍（Phase 2 实现）\n\n「越多越好，永远不够。」");
+                "击杀怪物时，掉落物数量翻倍\n\n「越多越好，永远不够。」");
 
         // 怪物池
         registerMonster("monster_wither_aura", HexTier.GOLD, 20, 100,
