@@ -40,6 +40,8 @@ public final class HexBootstrap {
         HexEffectRegistry.register(HexIds.id("diamond_blade"), new DiamondBladeEffect());
         HexEffectRegistry.register(HexIds.id("two_jump"), new AttributeHexEffect(
                 "two_jump", Attributes.JUMP_STRENGTH, 0.2, AttributeModifier.Operation.ADDITION));
+        HexEffectRegistry.register(HexIds.id("berserk"), new AttributeHexEffect(
+                "berserk", Attributes.ATTACK_DAMAGE, 6.0, AttributeModifier.Operation.ADDITION));
 
         // 银
         register("sharp", HexTier.SILVER, HexCategory.STAT, 10, 5, 100,
