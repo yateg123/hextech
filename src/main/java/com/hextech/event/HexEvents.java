@@ -85,6 +85,13 @@ public final class HexEvents {
     }
 
     @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            HexSelectionManager.sync(player, HexSelectionManager.getData(player));
+        }
+    }
+
+    @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         event.getOriginal().reviveCaps();
         event.getOriginal().getCapability(HexCapability.PLAYER_HEX).ifPresent(old ->

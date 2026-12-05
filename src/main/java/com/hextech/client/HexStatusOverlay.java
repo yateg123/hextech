@@ -2,13 +2,11 @@ package com.hextech.client;
 
 import com.hextech.HexTech;
 import com.hextech.core.HexRegistry;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
@@ -16,7 +14,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 左侧面板：玩家当前属性 + 已选海克斯，透明背景纯文字。
+ * 左侧面板：服务端同步的属性快照 + 已选海克斯，透明背景纯文字。
  */
 @Mod.EventBusSubscriber(modid = HexTech.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class HexStatusOverlay {
@@ -27,21 +25,16 @@ public final class HexStatusOverlay {
     }
 
     private static void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
-        var player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
-
         int x = 8;
         int y = 40;
 
         graphics.drawString(gui.getFont(), "属性", x, y, 0xFFD700, true);
         y += 12;
-        y = stat(graphics, gui, "生命", player.getAttributeValue(Attributes.MAX_HEALTH), x, y, 0xFF6A6A);
-        y = stat(graphics, gui, "攻击", player.getAttributeValue(Attributes.ATTACK_DAMAGE), x, y, 0xFFAA55);
-        y = stat(graphics, gui, "护甲", player.getAttributeValue(Attributes.ARMOR), x, y, 0xAAAAAA);
-        y = stat(graphics, gui, "移速", player.getAttributeValue(Attributes.MOVEMENT_SPEED), x, y, 0x55AAFF);
-        y = stat(graphics, gui, "攻速", player.getAttributeValue(Attributes.ATTACK_SPEED), x, y, 0x55FFAA);
+        y = stat(graphics, gui, "生命", HexClient.health(), x, y, 0xFF6A6A);
+        y = stat(graphics, gui, "攻击", HexClient.attack(), x, y, 0xFFAA55);
+        y = stat(graphics, gui, "护甲", HexClient.armor(), x, y, 0xAAAAAA);
+        y = stat(graphics, gui, "移速", HexClient.speed(), x, y, 0x55AAFF);
+        y = stat(graphics, gui, "攻速", HexClient.attackSpeed(), x, y, 0x55FFAA);
 
         CompoundTag data = HexClient.localData();
         ListTag list = data.getList("hexes", Tag.TAG_COMPOUND);

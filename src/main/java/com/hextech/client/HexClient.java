@@ -13,6 +13,12 @@ public final class HexClient {
 
     private static CompoundTag localData = new CompoundTag();
 
+    private static double attack;
+    private static double health;
+    private static double armor;
+    private static double speed;
+    private static double attackSpeed;
+
     private static String toastText = "";
     private static int toastColor = 0xFFFFFF;
     private static long toastUntil = 0L;
@@ -21,12 +27,38 @@ public final class HexClient {
         Minecraft.getInstance().setScreen(new HexSelectionScreen(choices));
     }
 
-    public static void updateLocalData(CompoundTag tag) {
+    public static void updateLocalData(CompoundTag tag, double attack, double health,
+                                       double armor, double speed, double attackSpeed) {
         localData = tag;
+        HexClient.attack = attack;
+        HexClient.health = health;
+        HexClient.armor = armor;
+        HexClient.speed = speed;
+        HexClient.attackSpeed = attackSpeed;
     }
 
     public static CompoundTag localData() {
         return localData;
+    }
+
+    public static double attack() {
+        return attack;
+    }
+
+    public static double health() {
+        return health;
+    }
+
+    public static double armor() {
+        return armor;
+    }
+
+    public static double speed() {
+        return speed;
+    }
+
+    public static double attackSpeed() {
+        return attackSpeed;
     }
 
     public static void showToast(String text, int color) {

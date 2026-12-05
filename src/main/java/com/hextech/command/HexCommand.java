@@ -100,9 +100,11 @@ public final class HexCommand {
                 continue;
             }
             boolean hasEffect = HexEffectRegistry.get(hex.effectId()).isPresent();
+            String status = hasEffect ? "已注册"
+                    : (hex.id().getPath().equals("greed") ? "事件型" : "缺失!");
             player.sendSystemMessage(Component.literal(
                     hex.name().getString() + " x" + entry.getValue()
-                            + " | effect=" + hex.effectId() + " | 已注册=" + hasEffect));
+                            + " | effect=" + hex.effectId() + " | " + status));
         }
         return 1;
     }

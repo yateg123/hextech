@@ -196,7 +196,13 @@ public final class HexSelectionManager {
     public static void sync(ServerPlayer player, PlayerHexData data) {
         HexNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
-                new SyncPlayerHexPacket(data.save())
+                new SyncPlayerHexPacket(
+                        data.save(),
+                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE),
+                        player.getMaxHealth(),
+                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR),
+                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED),
+                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED))
         );
     }
 

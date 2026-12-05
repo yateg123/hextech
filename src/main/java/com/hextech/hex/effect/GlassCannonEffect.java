@@ -30,8 +30,8 @@ public class GlassCannonEffect implements HexEffect {
 
     @Override
     public void onTick(ServerPlayer player, HexInstance instance) {
-        ensure(player, instance, Attributes.MAX_HEALTH, -4.0, "health");
-        ensure(player, instance, Attributes.ATTACK_DAMAGE, 8.0, "damage");
+        apply(player, instance, Attributes.MAX_HEALTH, -4.0, "health");
+        apply(player, instance, Attributes.ATTACK_DAMAGE, 8.0, "damage");
     }
 
     private void ensure(ServerPlayer player, HexInstance instance, Attribute attribute, double amount, String suffix) {

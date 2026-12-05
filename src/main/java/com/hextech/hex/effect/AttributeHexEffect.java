@@ -36,13 +36,8 @@ public class AttributeHexEffect implements HexEffect {
 
     @Override
     public void onTick(ServerPlayer player, HexInstance instance) {
-        var attr = player.getAttribute(attribute);
-        if (attr == null) {
-            return;
-        }
-        if (attr.getModifier(uuid(player, instance)) == null) {
-            apply(player, instance);
-        }
+        // 每 10 tick 强制重新挂一次，确保服务端属性变更后客户端能收到同步包
+        apply(player, instance);
     }
 
     @Override
