@@ -52,6 +52,18 @@ public class PlayerHexData {
         return essence;
     }
 
+    /** 已选海克斯的总强度点数，用于怪物强度缩放。 */
+    public int totalPowerCost() {
+        int total = 0;
+        for (var entry : hexes.entrySet()) {
+            var hex = com.hextech.core.HexRegistry.getPlayerHex(entry.getKey()).orElse(null);
+            if (hex != null) {
+                total += hex.powerCost() * entry.getValue();
+            }
+        }
+        return total;
+    }
+
     public void setEssence(int essence) {
         this.essence = Math.max(0, essence);
     }

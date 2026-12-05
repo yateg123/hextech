@@ -27,7 +27,12 @@ public final class MobHexDistributor {
         }
         data.setAllocated(true);
 
-        double progress = 0.5;
+        // 按玩家平均强度缩放怪物属性（所有怪物都生效）
+        MobScaling.apply(mob);
+
+        double progress = mob.level() instanceof net.minecraft.server.level.ServerLevel level
+                ? MobScaling.progress(level)
+                : 0.0;
         double chance = HexTags.spawnChance(mob);
         if (mob.getRandom().nextDouble() > chance) {
             return;
