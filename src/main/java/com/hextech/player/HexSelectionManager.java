@@ -64,13 +64,8 @@ public final class HexSelectionManager {
         if (data.pendingSelections() <= 0 || data.inSelection()) {
             return;
         }
-        long now = player.level().getGameTime();
-        if (now < data.selectionCooldownUntil()) {
-            return;
-        }
 
         data.setInSelection(true);
-        player.setInvulnerable(true);
 
         List<ResourceLocation> cached = CANDIDATES.get(player.getUUID());
         if (cached != null && !cached.isEmpty()) {
@@ -175,17 +170,9 @@ public final class HexSelectionManager {
             CANDIDATES.remove(player.getUUID());
         }
         data.setInSelection(false);
-
-        long now = player.level().getGameTime();
-        if (selected) {
-            // 关闭后 2 秒无敌，只给一次
-            data.setInvulnerableUntil(now + HexConfig.INVULNERABLE_SECONDS.get() * 20L);
-            player.setInvulnerable(true);
-        } else {
-            player.setInvulnerable(false);
-            data.setInvulnerableUntil(0);
-            data.setSelectionCooldownUntil(now + HexConfig.CANCEL_COOLDOWN_SECONDS.get() * 20L);
-        }
+        player.setInvulnerable(false);
+        data.setInvulnerableUntil(0);
+        data.setSelectionCooldownUntil(0);
     }
 
     public static void sync(ServerPlayer player, PlayerHexData data) {

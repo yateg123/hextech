@@ -45,13 +45,6 @@ public final class HexEvents {
         PlayerHexData data = HexSelectionManager.getData(player);
         long now = player.level().getGameTime();
 
-        // 关闭后的短无敌到期处理
-        if (player.isInvulnerable() && !data.inSelection()
-                && data.invulnerableUntil() > 0 && now >= data.invulnerableUntil()) {
-            player.setInvulnerable(false);
-            data.setInvulnerableUntil(0);
-        }
-
         long next = data.lastTriggerTick() == 0
                 ? HexConfig.FIRST_TRIGGER_TICKS.get()
                 : data.lastTriggerTick() + HexConfig.INTERVAL_TICKS.get();
