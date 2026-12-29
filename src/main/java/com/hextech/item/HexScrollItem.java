@@ -1,8 +1,6 @@
 package com.hextech.item;
 
-import com.hextech.player.HexReminder;
 import com.hextech.player.HexSelectionManager;
-import com.hextech.player.PlayerHexData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -25,10 +23,9 @@ public class HexScrollItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
 
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            PlayerHexData data = HexSelectionManager.getData(serverPlayer);
-            data.addPendingSelection();
-            HexReminder.notifyAvailable(serverPlayer);
-            HexSelectionManager.sync(serverPlayer, data);
+            if (!HexSelectionManager.tryTrigger(serverPlayer)) {
+                return InteractionResultHolder.fail(stack);
+            }
 
             if (!serverPlayer.isCreative()) {
                 stack.shrink(1);

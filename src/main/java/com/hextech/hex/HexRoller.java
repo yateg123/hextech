@@ -19,7 +19,7 @@ public final class HexRoller {
     public static List<Hex> roll(ServerPlayer player, PlayerHexData data, int count, RandomSource random) {
         List<Hex> candidates = new ArrayList<>();
         for (Hex hex : HexRegistry.playerHexes()) {
-            if (hex.maxStacks() > 0 && data.stacksOf(hex.id()) >= hex.maxStacks()) {
+            if (!data.canChoose(hex)) {
                 continue;
             }
             candidates.add(hex);

@@ -48,7 +48,7 @@ public enum ConditionType {
         if (id == null) {
             return ALL;
         }
-        String normalized = id.toUpperCase().replace('-', '_').replace(' ', '_');
+        String normalized = id.toUpperCase(java.util.Locale.ROOT).replace('-', '_').replace(' ', '_');
         for (ConditionType type : values()) {
             if (type.name().equals(normalized)) {
                 return type;
@@ -246,6 +246,6 @@ public enum ConditionType {
                 net.minecraft.core.registries.Registries.ITEM,
                 new ResourceLocation(normalized)
         );
-        return stack.is(key) || stack.is(ItemTags.SWORDS);
+        return stack.is(key) || (key.equals(com.hextech.compat.HexTags.BLADE) && stack.is(ItemTags.SWORDS));
     }
 }

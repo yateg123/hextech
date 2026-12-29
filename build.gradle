@@ -35,6 +35,16 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
         }
 
+        gameTestServer {
+            workingDirectory project.file('build/gametest')
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods {
+                "${mod_id}" {
+                    source sourceSets.test
+                }
+            }
+        }
+
         server {
             property 'forge.enabledGameTestNamespaces', mod_id
             args '--nogui'

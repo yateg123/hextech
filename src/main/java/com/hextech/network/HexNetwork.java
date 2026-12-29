@@ -9,6 +9,9 @@ import com.hextech.network.packet.SelectHexPacket;
 import com.hextech.network.packet.SyncPlayerHexPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.NetworkDirection;
+
+import java.util.Optional;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 /**
@@ -16,7 +19,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
  */
 public final class HexNetwork {
 
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(HexTech.MODID, "main"),
             () -> PROTOCOL,
@@ -30,32 +33,32 @@ public final class HexNetwork {
                 OpenSelectionPacket.class,
                 OpenSelectionPacket::encode,
                 OpenSelectionPacket::decode,
-                OpenSelectionPacket::handle);
+                OpenSelectionPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++,
                 OpenRequestPacket.class,
                 OpenRequestPacket::encode,
                 OpenRequestPacket::decode,
-                OpenRequestPacket::handle);
+                OpenRequestPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++,
                 SelectHexPacket.class,
                 SelectHexPacket::encode,
                 SelectHexPacket::decode,
-                SelectHexPacket::handle);
+                SelectHexPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++,
                 CancelSelectionPacket.class,
                 CancelSelectionPacket::encode,
                 CancelSelectionPacket::decode,
-                CancelSelectionPacket::handle);
+                CancelSelectionPacket::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++,
                 HexToastPacket.class,
                 HexToastPacket::encode,
                 HexToastPacket::decode,
-                HexToastPacket::handle);
+                HexToastPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++,
                 SyncPlayerHexPacket.class,
                 SyncPlayerHexPacket::encode,
                 SyncPlayerHexPacket::decode,
-                SyncPlayerHexPacket::handle);
+                SyncPlayerHexPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     private HexNetwork() {

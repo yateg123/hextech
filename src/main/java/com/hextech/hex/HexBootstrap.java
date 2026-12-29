@@ -1,5 +1,8 @@
 package com.hextech.hex;
 
+import com.hextech.event.HexEvents;
+import com.hextech.mob.MobHexDistributor;
+import com.hextech.mob.MobScaling;
 import com.hextech.condition.Condition;
 import com.hextech.condition.ConditionType;
 import com.hextech.core.Activation;
@@ -17,7 +20,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /**
- * Phase 1 内置海克斯。后续替换为 datapack 加载。
+ * 内置海克斯的定义与属性效果。
  */
 public final class HexBootstrap {
 
@@ -38,8 +41,6 @@ public final class HexBootstrap {
         HexEffectRegistry.register(HexIds.id("vampire"), new AttributeHexEffect(
                 "vampire", Attributes.MAX_HEALTH, 2.0, AttributeModifier.Operation.ADDITION));
         HexEffectRegistry.register(HexIds.id("diamond_blade"), new DiamondBladeEffect());
-        HexEffectRegistry.register(HexIds.id("two_jump"), new AttributeHexEffect(
-                "two_jump", Attributes.JUMP_STRENGTH, 0.2, AttributeModifier.Operation.ADDITION));
         HexEffectRegistry.register(HexIds.id("berserk"), new AttributeHexEffect(
                 "berserk", Attributes.ATTACK_DAMAGE, 6.0, AttributeModifier.Operation.ADDITION));
 
@@ -66,7 +67,7 @@ public final class HexBootstrap {
                 "最大生命 -4，攻击力 +8\n\n「要么一击毙命，要么粉身碎骨。」");
         register("vampire", HexTier.GOLD, HexCategory.COMBAT, 20, 2, 80,
                 Activation.ALWAYS, null, "吸血",
-                "最大生命 +2，击杀回复\n\n「血液是最甜的酒。」");
+                "最大生命 +2，击杀敌对生物回复 " + HexEvents.KILL_HEAL + " 点生命（每层）\n\n「血液是最甜的酒。」");
         register("two_jump", HexTier.GOLD, HexCategory.SPECIAL, 20, 1, 60,
                 Activation.ALWAYS, null, "弹跳",
                 "跳跃高度提升\n\n「没人告诉你，空气也能踩。」");
@@ -77,13 +78,13 @@ public final class HexBootstrap {
                 "攻击力 +6\n\n「理智，是弱者的借口。」");
         register("greed", HexTier.PRISMA, HexCategory.RULE, 35, 1, 30,
                 Activation.ALWAYS, null, "贪婪",
-                "击杀怪物时，掉落物数量翻倍\n\n「越多越好，永远不够。」");
+                "击杀敌对生物时，战利品翻倍，不含携带的装备\n\n「越多越好，永远不够。」");
 
         // 怪物池
         registerMonster("monster_wither_aura", HexTier.GOLD, 20, 100,
-                "凋零光环", "攻击附带凋零\n\n「连呼吸都在腐烂。」");
+                "凋零光环", "攻击附带凋零Ⅰ，持续 " + MobHexDistributor.WITHER_SECONDS + " 秒\n\n「连呼吸都在腐烂。」");
         registerMonster("monster_armored", HexTier.SILVER, 10, 100,
-                "硬化", "护甲提升\n\n「打不穿的，才叫墙。」");
+                "硬化", "护甲 +" + MobScaling.ARMOR_BONUS + "\n\n「打不穿的，才叫墙。」");
     }
 
     private static Condition heldBlade() {

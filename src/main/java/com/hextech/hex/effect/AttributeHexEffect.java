@@ -36,7 +36,7 @@ public class AttributeHexEffect implements HexEffect {
 
     @Override
     public void onTick(ServerPlayer player, HexInstance instance) {
-        // 每 10 tick 强制重新挂一次，确保服务端属性变更后客户端能收到同步包
+        // 只修复丢失或层数变化的属性。
         apply(player, instance);
     }
 
@@ -54,7 +54,10 @@ public class AttributeHexEffect implements HexEffect {
             return;
         }
         UUID uuid = uuid(player, instance);
-        attr.removeModifier(uuid);
+        var current = attr.getModifier(uuid);
+        if (current != null && current.getAmount() == amount * instance.stacks()
+                && current.getOperation() == operation) return;
+        if (current != null) attr.removeModifier(uuid);
         attr.addPermanentModifier(new AttributeModifier(
                 uuid,
                 "hextech:" + id,

@@ -3,14 +3,18 @@ package com.hextech.mob;
 import com.hextech.player.HexSelectionManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
-/**
- * 怪物强度缩放：按玩家平均海克斯强度提升血量与攻击，但成长速度低于玩家。
- */
-public final class MobScaling {
+import java.util.UUID;
 
-    /** 玩家平均进度 0~1（总强度点数 / 200）。 */
+public final class MobScaling {
+    private static final UUID HEALTH = UUID.fromString("f436b98f-e777-4b59-b966-bba1f5cb5130");
+    private static final UUID DAMAGE = UUID.fromString("65ef87f4-87e5-4b44-9671-643c8c0a5784");
+    private static final UUID ARMOR = UUID.fromString("e1c56c7b-a95d-48b4-9db3-a3567bb0a3d4");
+    public static final int ARMOR_BONUS = 4;
+
     public static double progress(ServerLevel level) {
         double sum = 0;
         int count = 0;
@@ -18,36 +22,33 @@ public final class MobScaling {
             sum += HexSelectionManager.getData(player).totalPowerCost();
             count++;
         }
-        if (count == 0) {
-            return 0;
-        }
-        return Math.min(1.0, sum / count / 200.0);
+        return count == 0 ? 0.0 : Math.min(1.0, sum / count / 200.0);
     }
 
-    /**
-     * 血量倍率：1 → 4（二次曲线，后期更肉）。
-     * 攻击倍率：1 → 1.8（线性，威胁缓慢上升）。
-     */
-    public static void apply(Mob mob) {
-        if (!(mob.level() instanceof ServerLevel level)) {
-            return;
-        }
-        double progress = progress(level);
-
+    /** 只给首次分配的敌对生物添加加成，不覆盖基础属性或抹掉已有伤势。 */
+    public static void apply(Mob mob, double progress) {
+        if (progress <= 0) return;
         var health = mob.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null) {
-            double base = health.getBaseValue();
-            double scaled = base * (1.0 + 3.0 * progress * progress);
-            health.setBaseValue(scaled);
-            mob.setHealth((float) scaled);
+        if (health != null && health.getModifier(HEALTH) == null) {
+            float before = mob.getMaxHealth();
+            float fraction = before <= 0 ? 0 : mob.getHealth() / before;
+            add(health, HEALTH, "health", health.getBaseValue() * 3.0 * progress * progress);
+            mob.setHealth(fraction * mob.getMaxHealth());
         }
-
         var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (attack != null) {
-            attack.setBaseValue(attack.getBaseValue() * (1.0 + 0.8 * progress));
+        if (attack != null) add(attack, DAMAGE, "damage", attack.getBaseValue() * 0.8 * progress);
+    }
+
+    public static void harden(Mob mob) {
+        add(mob.getAttribute(Attributes.ARMOR), ARMOR, "armor", ARMOR_BONUS);
+    }
+
+    private static void add(AttributeInstance attr, UUID uuid, String key, double amount) {
+        if (attr != null && amount != 0 && attr.getModifier(uuid) == null) {
+            attr.addPermanentModifier(new AttributeModifier(uuid, "hextech:mob_" + key, amount,
+                    AttributeModifier.Operation.ADDITION));
         }
     }
 
-    private MobScaling() {
-    }
+    private MobScaling() {}
 }

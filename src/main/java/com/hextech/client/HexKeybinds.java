@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 按键：H 打开海克斯选择。
+ * H 打开选卡，J 切换左侧面板。两者均可在控制设置中改绑。
  */
 @Mod.EventBusSubscriber(modid = HexTech.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class HexKeybinds {
@@ -24,9 +24,18 @@ public final class HexKeybinds {
             "key.categories.hextech"
     );
 
+    public static final KeyMapping TOGGLE_LEFT_HUD = new KeyMapping(
+            "key.hextech.toggle_left_hud",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_J,
+            "key.categories.hextech"
+    );
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN);
+        event.register(TOGGLE_LEFT_HUD);
     }
 
     private HexKeybinds() {

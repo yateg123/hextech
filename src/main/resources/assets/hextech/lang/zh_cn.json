@@ -1,9 +1,10 @@
 {
   "screen.hextech.selection": "选择海克斯",
-  "screen.hextech.selection.hint": "点击卡片选择 · 关闭界面视为放弃",
+  "screen.hextech.selection.hint": "左键选择 · ESC 保留选项和次数",
   "message.hextech.available": "海克斯可用，按 %s 打开",
   "message.hextech.not_enough_essence": "精华不足，无法原地复活",
   "key.hextech.open": "打开海克斯选择",
+  "key.hextech.toggle_left_hud": "显示 / 隐藏左侧海克斯面板",
   "key.categories.hextech": "HexTech",
   "item.hextech.hex_scroll": "海克斯卷轴"
 }

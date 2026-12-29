@@ -12,7 +12,7 @@ import java.util.UUID;
 /**
  * “钻石剑！”：手持剑类时攻击力提升。
  *
- * <p>每次条件变化都先移除再按需添加，避免残留。</p>
+ * <p>只有激活状态或层数改变时才修改属性。</p>
  */
 public class DiamondBladeEffect implements HexEffect {
 
@@ -23,7 +23,10 @@ public class DiamondBladeEffect implements HexEffect {
             return;
         }
         UUID uuid = uuid(player, instance);
-        attr.removeModifier(uuid);
+        var current = attr.getModifier(uuid);
+        if (active && current != null && current.getAmount() == 4.0 * instance.stacks()
+                && current.getOperation() == AttributeModifier.Operation.ADDITION) return;
+        if (current != null) attr.removeModifier(uuid);
         if (active) {
             attr.addTransientModifier(new AttributeModifier(
                     uuid,

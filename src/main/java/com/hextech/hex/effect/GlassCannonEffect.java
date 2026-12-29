@@ -34,23 +34,16 @@ public class GlassCannonEffect implements HexEffect {
         apply(player, instance, Attributes.ATTACK_DAMAGE, 8.0, "damage");
     }
 
-    private void ensure(ServerPlayer player, HexInstance instance, Attribute attribute, double amount, String suffix) {
-        var attr = player.getAttribute(attribute);
-        if (attr == null) {
-            return;
-        }
-        if (attr.getModifier(uuid(player, instance, suffix)) == null) {
-            apply(player, instance, attribute, amount, suffix);
-        }
-    }
-
     private void apply(ServerPlayer player, HexInstance instance, Attribute attribute, double amount, String suffix) {
         var attr = player.getAttribute(attribute);
         if (attr == null) {
             return;
         }
         UUID uuid = uuid(player, instance, suffix);
-        attr.removeModifier(uuid);
+        var current = attr.getModifier(uuid);
+        if (current != null && current.getAmount() == amount * instance.stacks()
+                && current.getOperation() == AttributeModifier.Operation.ADDITION) return;
+        if (current != null) attr.removeModifier(uuid);
         attr.addPermanentModifier(new AttributeModifier(
                 uuid,
                 "hextech:glass_cannon_" + suffix,

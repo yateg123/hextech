@@ -2,237 +2,184 @@ package com.hextech.player;
 
 import com.hextech.config.HexConfig;
 import com.hextech.core.HexRegistry;
-import com.hextech.hex.Hex;
-import com.hextech.hex.HexChoice;
-import com.hextech.hex.HexEffectRegistry;
-import com.hextech.hex.HexInstance;
-import com.hextech.hex.HexRoller;
+import com.hextech.hex.*;
 import com.hextech.network.HexNetwork;
 import com.hextech.network.packet.HexToastPacket;
 import com.hextech.network.packet.OpenSelectionPacket;
 import com.hextech.network.packet.SyncPlayerHexPacket;
+import com.hextech.progress.HexEssence;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.network.PacketDistributor;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 触发、打开、选择、关闭。
- *
- * <p>一次打开可连续选完所有待选名额；关闭时按“会话”结算无敌。</p>
- */
 public final class HexSelectionManager {
-
-    private static final Map<UUID, List<ResourceLocation>> CANDIDATES = new ConcurrentHashMap<>();
-
     public static PlayerHexData getData(ServerPlayer player) {
         return player.getCapability(HexCapability.PLAYER_HEX)
                 .orElseThrow(() -> new IllegalStateException("PlayerHexData capability missing"));
     }
 
-    public static void tryTrigger(ServerPlayer player) {
+    public static boolean tryTrigger(ServerPlayer player) {
         PlayerHexData data = getData(player);
-        if (data.pendingSelections() >= HexConfig.PENDING_LIMIT.get()) {
-            player.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("待选海克斯已满，按 H 选择"),
-                    true
-            );
-            return;
+        if (!data.grant(HexConfig.PENDING_LIMIT.get())) {
+            HexReminder.notifyFull(player, data.remainingLevels() == 0);
+            return false;
         }
-        data.addPendingSelection();
         HexReminder.notifyAvailable(player);
+        sync(player, data);
+        return true;
+    }
+
+    /** 向旧档兼容。保留超过配置上限的有效次数，只剔除根本无卡可选的部分。 */
+    private static void normalize(ServerPlayer player, PlayerHexData data) {
+        int remaining = data.remainingLevels();
+        if (data.pendingSelections() > remaining) {
+            data.setPendingSelections(remaining);
+            player.displayClientMessage(Component.literal(remaining == 0
+                    ? "所有海克斯均已满层" : "待选次数已按剩余可选层数调整为 " + remaining), false);
+        }
+        if (data.pendingSelections() == 0) {
+            data.setCandidates(List.of());
+            data.closeRound();
+        }
+    }
+
+    public static void restore(ServerPlayer player) {
+        PlayerHexData data = getData(player);
+        data.closeRound();
+        normalize(player, data);
+        HexEssence.redeem(player, data);
+        refreshEffects(player, data);
         sync(player, data);
     }
 
-    /** 强制清空“正在选择”状态和冷却，用于卡死兜底。 */
     public static void reset(ServerPlayer player) {
-        PlayerHexData data = getData(player);
-        data.setInSelection(false);
-        data.setSelectionCooldownUntil(0);
-        player.setInvulnerable(false);
-        sync(player, data);
+        restore(player);
     }
 
     public static void open(ServerPlayer player) {
         PlayerHexData data = getData(player);
-        if (data.pendingSelections() <= 0 || data.inSelection()) {
-            return;
-        }
-
-        data.setInSelection(true);
-
-        List<ResourceLocation> cached = CANDIDATES.get(player.getUUID());
-        if (cached != null && !cached.isEmpty()) {
-            sendCached(player, cached);
-        } else {
-            sendRound(player, data);
-        }
-    }
-
-    private static void sendCached(ServerPlayer player, List<ResourceLocation> ids) {
-        List<HexChoice> choices = new ArrayList<>();
-        for (ResourceLocation id : ids) {
-            HexRegistry.getPlayerHex(id).ifPresent(hex ->
-                    choices.add(new HexChoice(hex.id(), hex.name(), hex.description(), hex.tier())));
-        }
-        if (choices.isEmpty()) {
-            CANDIDATES.remove(player.getUUID());
-            sendRound(player, getData(player));
-            return;
-        }
-        HexNetwork.CHANNEL.send(
-                PacketDistributor.PLAYER.with(() -> player),
-                new OpenSelectionPacket(choices)
-        );
+        if (!player.isAlive() || data.inSelection() || data.pendingSelections() == 0) return;
+        normalize(player, data);
+        if (data.pendingSelections() > 0) sendRound(player, data);
+        else sync(player, data);
     }
 
     private static void sendRound(ServerPlayer player, PlayerHexData data) {
-        List<Hex> rolled = HexRoller.roll(player, data, 3, player.getRandom());
-        if (rolled.isEmpty()) {
-            finish(player, data, false);
+        List<Hex> cards = data.candidates().stream()
+                .flatMap(id -> HexRegistry.getPlayerHex(id).stream())
+                .filter(data::canChoose).toList();
+        if (cards.isEmpty()) {
+            cards = HexRoller.roll(player, data, 3, player.getRandom());
+        }
+        data.setCandidates(cards.stream().map(Hex::id).toList());
+        if (cards.isEmpty()) {
+            data.closeRound();
+            normalize(player, data);
+            sync(player, data);
             return;
         }
-
-        List<ResourceLocation> ids = new ArrayList<>();
-        List<HexChoice> choices = new ArrayList<>();
-        for (Hex hex : rolled) {
-            ids.add(hex.id());
-            choices.add(new HexChoice(hex.id(), hex.name(), hex.description(), hex.tier()));
-        }
-        CANDIDATES.put(player.getUUID(), ids);
-
-        HexNetwork.CHANNEL.send(
-                PacketDistributor.PLAYER.with(() -> player),
-                new OpenSelectionPacket(choices)
-        );
+        List<HexChoice> choices = cards.stream()
+                .map(h -> new HexChoice(h.id(), h.name(), h.description(), h.tier())).toList();
+        HexNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new OpenSelectionPacket(data.beginRound(), choices));
     }
 
-    public static void select(ServerPlayer player, ResourceLocation hexId) {
+    public static void select(ServerPlayer player, UUID round, ResourceLocation id) {
         PlayerHexData data = getData(player);
-        List<ResourceLocation> candidates = CANDIDATES.get(player.getUUID());
-        if (candidates == null || !candidates.contains(hexId) || !data.inSelection()) {
+        // 迟到的确认或取消都不能干扰下一轮，即使两轮有同一张牌。
+        if (!data.currentRound(round)) return;
+        data.closeRound();
+        Hex hex = HexRegistry.getPlayerHex(id).orElse(null);
+        if (!player.isAlive() || data.pendingSelections() <= 0 || !data.candidates().contains(id)
+                || hex == null || !data.canChoose(hex)) {
+            normalize(player, data);
+            sync(player, data);
             return;
         }
 
-        Optional<Hex> hexOpt = HexRegistry.getPlayerHex(hexId);
-        if (hexOpt.isEmpty()) {
-            return;
-        }
-        Hex hex = hexOpt.get();
-        if (hex.maxStacks() > 0 && data.stacksOf(hexId) >= hex.maxStacks()) {
-            return;
-        }
-
-        data.put(hexId, data.stacksOf(hexId) + 1);
+        data.setCandidates(List.of());
+        data.put(id, data.stacksOf(id) + 1);
         data.setPendingSelections(data.pendingSelections() - 1);
+        HexInstance instance = new HexInstance(id, data.stacksOf(id));
+        boolean active = !hex.isConditional() || hex.condition().test(player);
+        HexEffectRegistry.get(hex.effectId()).ifPresent(effect -> {
+            effect.onApply(player, instance);
+            if (hex.isConditional()) effect.onConditionChanged(player, instance, active);
+        });
+        String text = hex.name().getString() + " · " + hex.description().getString().lines().findFirst().orElse("");
+        if (!active) text += "（未激活）";
+        HexNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new HexToastPacket(text, hex.tier().color()));
 
-        HexEffectRegistry.get(hex.effectId()).ifPresent(effect ->
-                effect.onApply(player, new HexInstance(hexId, data.stacksOf(hexId))));
-
-        HexNetwork.CHANNEL.send(
-                PacketDistributor.PLAYER.with(() -> player),
-                new HexToastPacket(
-                        hex.name().getString() + " · " + firstLine(hex.description().getString()),
-                        hex.tier().color())
-        );
-
-        if (data.pendingSelections() > 0) {
-            sendRound(player, data);
-        } else {
-            finish(player, data, true);
-        }
+        normalize(player, data);
+        HexEssence.redeem(player, data);
+        if (data.pendingSelections() > 0) sendRound(player, data);
         sync(player, data);
     }
 
-    private static String firstLine(String text) {
-        int idx = text.indexOf('\n');
-        return idx < 0 ? text : text.substring(0, idx);
-    }
-
-    /** 取消当前会话（未选择任何一项）。 */
-    public static void cancel(ServerPlayer player) {
+    public static void cancel(ServerPlayer player, UUID round) {
         PlayerHexData data = getData(player);
-        if (!data.inSelection()) {
-            return;
+        if (data.currentRound(round)) {
+            data.closeRound();
+            sync(player, data);
         }
-        finish(player, data, false);
-        sync(player, data);
     }
 
-    private static void finish(ServerPlayer player, PlayerHexData data, boolean selected) {
-        if (selected) {
-            CANDIDATES.remove(player.getUUID());
-        }
-        data.setInSelection(false);
-        player.setInvulnerable(false);
-        data.setInvulnerableUntil(0);
-        data.setSelectionCooldownUntil(0);
-    }
-
-    /** 清空玩家的所有海克斯（测试用）。 */
     public static void clear(ServerPlayer player) {
         PlayerHexData data = getData(player);
-        for (var entry : new ArrayList<>(data.hexes().entrySet())) {
-            HexRegistry.getPlayerHex(entry.getKey()).ifPresent(hex ->
-                    HexEffectRegistry.get(hex.effectId()).ifPresent(effect ->
-                            effect.onRemove(player, new HexInstance(hex.id(), entry.getValue()))));
-        }
+        data.hexes().forEach((id, count) -> HexRegistry.getPlayerHex(id).ifPresent(hex ->
+                HexEffectRegistry.get(hex.effectId()).ifPresent(effect ->
+                        effect.onRemove(player, new HexInstance(id, count)))));
         data.hexes().clear();
         data.setEssence(0);
         data.setPendingSelections(0);
-        data.setInSelection(false);
-        data.setInvulnerableUntil(0);
-        data.setSelectionCooldownUntil(0);
-        player.setInvulnerable(false);
-        removeAllHextechModifiers(player);
-        sync(player, data);
-    }
-
-    /**
-     * 兜底：移除玩家身上所有名字以 hextech: 开头的属性修改器。
-     */
-    private static void removeAllHextechModifiers(ServerPlayer player) {
-        var attributes = new net.minecraft.world.entity.ai.attributes.Attribute[]{
-                net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,
-                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
-                net.minecraft.world.entity.ai.attributes.Attributes.ARMOR,
-                net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED,
-                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
-                net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH
-        };
-        for (var attribute : attributes) {
-            var instance = player.getAttribute(attribute);
-            if (instance == null) {
-                continue;
-            }
-            for (var modifier : new ArrayList<>(instance.getModifiers())) {
-                if (modifier.getName().startsWith("hextech:")) {
-                    instance.removeModifier(modifier.getId());
-                }
+        data.setCandidates(List.of());
+        data.closeRound();
+        // 兼容旧版可能残留的永久属性。
+        for (var attribute : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE, Attributes.ARMOR,
+                Attributes.MOVEMENT_SPEED, Attributes.ATTACK_SPEED, Attributes.JUMP_STRENGTH)) {
+            var attr = player.getAttribute(attribute);
+            if (attr == null) continue;
+            for (var modifier : attr.getModifiers()) {
+                if (modifier.getName().startsWith("hextech:")) attr.removeModifier(modifier.getId());
             }
         }
         player.setHealth(Math.min(player.getHealth(), player.getMaxHealth()));
+        sync(player, data);
+    }
+
+    public static void refreshEffects(ServerPlayer player, PlayerHexData data) {
+        data.hexes().forEach((id, count) -> HexRegistry.getPlayerHex(id).ifPresent(hex ->
+                HexEffectRegistry.get(hex.effectId()).ifPresent(effect -> {
+                    var instance = new HexInstance(id, count);
+                    if (hex.isConditional()) {
+                        effect.onConditionChanged(player, instance, hex.condition().test(player));
+                    }
+                    effect.onTick(player, instance);
+                })));
+        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
+    public static void syncIfChanged(ServerPlayer player, PlayerHexData data) {
+        PlayerStats stats = PlayerStats.read(player);
+        if (!stats.equals(data.lastSent)) sendSnapshot(player, data, stats);
     }
 
     public static void sync(ServerPlayer player, PlayerHexData data) {
-        HexNetwork.CHANNEL.send(
-                PacketDistributor.PLAYER.with(() -> player),
-                new SyncPlayerHexPacket(
-                        data.save(),
-                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE),
-                        player.getMaxHealth(),
-                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR),
-                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED),
-                        player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED))
-        );
+        sendSnapshot(player, data, PlayerStats.read(player));
     }
 
-    private HexSelectionManager() {
+    private static void sendSnapshot(ServerPlayer player, PlayerHexData data, PlayerStats stats) {
+        data.lastSent = stats;
+        HexNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new SyncPlayerHexPacket(data.snapshot(), stats.attack(), stats.health(), stats.armor(),
+                        stats.speed(), stats.attackSpeed()));
     }
+
+    private HexSelectionManager() {}
 }

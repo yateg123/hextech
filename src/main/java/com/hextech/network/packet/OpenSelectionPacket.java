@@ -12,14 +12,16 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
  * S→C：打开三选一界面。
  */
-public record OpenSelectionPacket(List<HexChoice> choices) {
+public record OpenSelectionPacket(UUID round, List<HexChoice> choices) {
 
     public static void encode(OpenSelectionPacket msg, FriendlyByteBuf buf) {
+        buf.writeUUID(msg.round());
         buf.writeVarInt(msg.choices().size());
         for (HexChoice choice : msg.choices()) {
             buf.writeResourceLocation(choice.id());
@@ -30,7 +32,9 @@ public record OpenSelectionPacket(List<HexChoice> choices) {
     }
 
     public static OpenSelectionPacket decode(FriendlyByteBuf buf) {
+        UUID round = buf.readUUID();
         int size = buf.readVarInt();
+        if (size < 1 || size > 3) throw new IllegalArgumentException("Invalid card count");
         List<HexChoice> list = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             ResourceLocation id = buf.readResourceLocation();
@@ -39,13 +43,13 @@ public record OpenSelectionPacket(List<HexChoice> choices) {
             HexTier tier = HexTier.byId(buf.readUtf());
             list.add(new HexChoice(id, name, description, tier));
         }
-        return new OpenSelectionPacket(list);
+        return new OpenSelectionPacket(round, list);
     }
 
     public static void handle(OpenSelectionPacket msg, Supplier<NetworkEvent.Context> ctx) {
         NetworkEvent.Context context = ctx.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> HexClient.openSelectionScreen(msg.choices())));
+                () -> () -> HexClient.openSelectionScreen(msg.round(), msg.choices())));
         context.setPacketHandled(true);
     }
 }

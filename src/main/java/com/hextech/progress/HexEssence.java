@@ -31,14 +31,17 @@ public final class HexEssence {
 
         data.addEssence(gain);
 
+        redeem(killer, data);
+        HexSelectionManager.sync(killer, data);
+    }
+
+    /** 只在新机会入账成功后扣精华。没有空位时保留余额。 */
+    public static void redeem(ServerPlayer killer, PlayerHexData data) {
         int max = HexConfig.ESSENCE_MAX.get();
-        while (data.essence() >= max) {
+        while (data.essence() >= max && data.grant(HexConfig.PENDING_LIMIT.get())) {
             data.setEssence(data.essence() - max);
-            data.addPendingSelection();
             HexReminder.notifyAvailable(killer);
         }
-
-        HexSelectionManager.sync(killer, data);
     }
 
     private HexEssence() {

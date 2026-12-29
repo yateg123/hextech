@@ -26,7 +26,9 @@ public final class HexCapability {
     @SubscribeEvent
     public static void attach(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Player) {
-            event.addCapability(HexProvider.ID, new HexProvider());
+            var provider = new HexProvider();
+            event.addCapability(HexProvider.ID, provider);
+            event.addListener(provider::invalidate);
         }
     }
 

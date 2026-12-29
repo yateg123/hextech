@@ -1,9 +1,10 @@
 {
   "screen.hextech.selection": "Choose a Hex",
-  "screen.hextech.selection.hint": "Click a card to choose · closing cancels",
+  "screen.hextech.selection.hint": "Left click to choose · Esc keeps choices and rewards",
   "message.hextech.available": "Hex available, press %s",
   "message.hextech.not_enough_essence": "Not enough essence to revive in place",
   "key.hextech.open": "Open Hex Selection",
+  "key.hextech.toggle_left_hud": "Toggle Left Hex Panels",
   "key.categories.hextech": "HexTech",
   "item.hextech.hex_scroll": "Hex Scroll"
 }

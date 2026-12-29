@@ -59,7 +59,8 @@ public class MobHexData {
         hexes.clear();
         ListTag list = tag.getList("hexes", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            hexes.add(new ResourceLocation(list.getCompound(i).getString("id")));
+            ResourceLocation id = ResourceLocation.tryParse(list.getCompound(i).getString("id"));
+            if (id != null && !hexes.contains(id)) hexes.add(id);
         }
         budgetSpent = tag.getInt("budgetSpent");
         allocated = tag.getBoolean("allocated");

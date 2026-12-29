@@ -25,7 +25,7 @@ public final class HexReminderOverlay {
         if (pending <= 0) {
             return;
         }
-        String text = "海克斯可用：" + pending + "  [H]";
+        String text = "海克斯可用：" + pending + "  [" + HexKeybinds.OPEN.getTranslatedKeyMessage().getString() + "]";
         int x = width - 8 - gui.getFont().width(text);
         graphics.drawString(gui.getFont(), text, x, 8, 0xFFD700, true);
     }

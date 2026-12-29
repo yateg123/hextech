@@ -14,12 +14,18 @@ public class MobHexProvider implements ICapabilitySerializable<CompoundTag> {
 
     public static final ResourceLocation ID = new ResourceLocation(HexTech.MODID, "mob_hex");
 
-    private MobHexData data = new MobHexData();
-    private final LazyOptional<MobHexData> optional = LazyOptional.of(() -> data);
+    private final MobHexData data = new MobHexData();
+    private LazyOptional<MobHexData> optional = LazyOptional.of(() -> data);
 
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         return cap == MobHexCapability.MOB_HEX ? optional.cast() : LazyOptional.empty();
+    }
+
+    /** 旧实体在 Clone 回调中短暂 reviveCaps 时仍可读取原数据。 */
+    public void invalidate() {
+        optional.invalidate();
+        optional = LazyOptional.of(() -> data);
     }
 
     @Override
@@ -29,7 +35,6 @@ public class MobHexProvider implements ICapabilitySerializable<CompoundTag> {
 
     @Override
     public void deserializeNBT(CompoundTag nbt) {
-        data = new MobHexData();
         data.load(nbt);
     }
 }

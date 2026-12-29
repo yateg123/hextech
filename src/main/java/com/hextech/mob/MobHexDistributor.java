@@ -1,57 +1,49 @@
 package com.hextech.mob;
 
-import com.hextech.core.HexRegistry;
-import com.hextech.hex.Hex;
 import com.hextech.compat.HexTags;
+import com.hextech.util.HexIds;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 
-import java.util.List;
-
-/**
- * 怪物生成时分配海克斯。
- */
 public final class MobHexDistributor {
+    public static final ResourceLocation WITHER = HexIds.id("monster_wither_aura");
+    public static final ResourceLocation ARMORED = HexIds.id("monster_armored");
+    public static final int WITHER_SECONDS = 3;
+
+    public static boolean eligible(Mob mob) {
+        return mob instanceof Enemy && !(mob instanceof OwnableEntity pet && pet.getOwnerUUID() != null);
+    }
 
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide()) {
-            return;
-        }
-        if (!(event.getEntity() instanceof Mob mob)) {
-            return;
-        }
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || !(event.getEntity() instanceof Mob mob) || !eligible(mob)) return;
 
         MobHexData data = mob.getCapability(MobHexCapability.MOB_HEX).orElse(null);
-        if (data == null || data.allocated()) {
-            return;
+        if (data == null) return;
+        // 0.3.1 的已分配实体可能已经改写过基础值，不能再乘一次。
+        if (!data.allocated()) {
+            data.setAllocated(true);
+            double progress = MobScaling.progress(level);
+            MobScaling.apply(mob, progress);
+            if (mob.getRandom().nextDouble() < HexTags.spawnChance(mob)) {
+                int budget = MobPowerBudget.budgetFor(mob, progress);
+                int spent = 0;
+                for (var hex : MobPowerBudget.fill(budget, mob.getRandom())) {
+                    data.hexes().add(hex.id());
+                    spent += hex.powerCost();
+                }
+                data.setBudgetSpent(spent);
+                if (data.isHexed() && !mob.hasCustomName()) {
+                    mob.setCustomName(mob.getName().copy().append(" ✦"));
+                }
+            }
         }
-        data.setAllocated(true);
-
-        // 按玩家平均强度缩放怪物属性（所有怪物都生效）
-        MobScaling.apply(mob);
-
-        double progress = mob.level() instanceof net.minecraft.server.level.ServerLevel level
-                ? MobScaling.progress(level)
-                : 0.0;
-        double chance = HexTags.spawnChance(mob);
-        if (mob.getRandom().nextDouble() > chance) {
-            return;
-        }
-
-        int budget = MobPowerBudget.budgetFor(mob, progress);
-        List<Hex> picked = MobPowerBudget.fill(budget, mob.getRandom());
-        int spent = 0;
-        for (Hex hex : picked) {
-            data.hexes().add(hex.id());
-            spent += hex.powerCost();
-        }
-        data.setBudgetSpent(spent);
-
-        if (!picked.isEmpty()) {
-            mob.setCustomName(mob.getName().copy().append(" ✦"));
-        }
+        if (data.hexes().contains(ARMORED)) MobScaling.harden(mob);
     }
 
-    private MobHexDistributor() {
-    }
+    private MobHexDistributor() {}
 }

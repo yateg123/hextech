@@ -26,7 +26,9 @@ public final class MobHexCapability {
     @SubscribeEvent
     public static void attach(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Mob) {
-            event.addCapability(MobHexProvider.ID, new MobHexProvider());
+            var provider = new MobHexProvider();
+            event.addCapability(MobHexProvider.ID, provider);
+            event.addListener(provider::invalidate);
         }
     }
 

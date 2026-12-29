@@ -1,14 +1,13 @@
 package com.hextech.client;
 
 import com.hextech.HexTech;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-
-import java.util.List;
 
 /**
  * 属性变化提示：经验条上方，出现后淡出。
@@ -23,7 +22,7 @@ public final class HexToastOverlay {
 
     private static void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
         float alpha = HexClient.toastAlpha();
-        if (alpha <= 0f) {
+        if (alpha < 4f / 255f || Minecraft.getInstance().screen instanceof HexSelectionScreen) {
             return;
         }
         String text = HexClient.toastText();

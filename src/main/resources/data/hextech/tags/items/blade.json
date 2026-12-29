@@ -1,12 +1,7 @@
 {
   "replace": false,
   "values": [
-    "#forge:tools/swords",
-    "minecraft:wooden_sword",
-    "minecraft:stone_sword",
-    "minecraft:iron_sword",
-    "minecraft:golden_sword",
-    "minecraft:diamond_sword",
-    "minecraft:netherite_sword"
+    "#minecraft:swords",
+    { "id": "#forge:tools/swords", "required": false }
   ]
 }

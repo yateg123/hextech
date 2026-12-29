@@ -1,7 +1,13 @@
 package com.hextech;
 
 import com.hextech.config.HexConfig;
+import com.hextech.config.HexClientConfig;
 import com.hextech.event.HexEvents;
+import com.hextech.hex.effect.GreedLootModifier;
+import net.minecraftforge.common.loot.IGlobalLootModifier;
+import com.mojang.serialization.Codec;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 import com.hextech.mob.MobHexCapability;
 import com.hextech.network.HexNetwork;
 import com.hextech.player.HexCapability;
@@ -26,8 +32,13 @@ public class HexTech {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, HexConfig.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, HexClientConfig.SPEC);
 
         ModItems.register(modBus);
+        DeferredRegister<Codec<? extends IGlobalLootModifier>> lootModifiers =
+                DeferredRegister.create(ForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MODID);
+        lootModifiers.register("greed", () -> GreedLootModifier.CODEC);
+        lootModifiers.register(modBus);
         HexNetwork.register();
 
         modBus.addListener(this::commonSetup);
